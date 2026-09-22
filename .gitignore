@@ -1,0 +1,61 @@
+# Python bytecode and test/tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local virtual environments (keep them on the machine, never commit them)
+.venv/
+.venv-*/
+venv/
+env/
+ENV/
+
+# Local model and library caches if configured inside the repository
+.paddlex/
+.cache/
+.huggingface/
+huggingface/
+models/
+
+# Runtime output, temporary files, logs, and local state
+output/
+TEMP/
+temp/
+*.log
+*.pid
+*.lock
+*.tmp
+*.bak
+
+# Local credentials/settings
+.env
+.env.*
+*.local.json
+settings.json
+
+# IDE and OS files
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.DS_Store
+Thumbs.db
+
+# Do not commit local media captures or model archives.
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.safetensors
+*.onnx
+*.pdmodel
+*.pdiparams
