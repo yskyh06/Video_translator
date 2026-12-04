@@ -13,3 +13,14 @@ During important work:
 - For Chrome Manifest V3, do not use `eval`, string-based `Function`, remote executable code, or a relaxed CSP.
 
 Validation command: `pnpm test`.
+
+## TDD order (HW6)
+
+1. Add only the failing test for one rule ("if X, then Y"). Run `pnpm check` and show it fails for the expected reason.
+2. The person commits it as `test: ...`.
+3. Make the smallest change that passes. Run `pnpm test`.
+4. The person commits it as `feat: ...` (or `fix: ...` for a review finding).
+
+- Tests never call a real model, network, GPU, or Chrome API. Code that calls the LLM or fetches takes that function as a parameter so tests pass a fake.
+- No API keys exist in this project. Never put secrets in code, tests, images, logs, or commits.
+- Work on a feature branch and merge into `main` through a pull request.
