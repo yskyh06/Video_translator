@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.pnpm-store/
+*.log
+preview.*.log
+.toolchain/
+.build/
+.env
+.env.*
+HW6_tutorial_*.pdf

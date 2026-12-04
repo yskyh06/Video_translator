@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+}
+
+body {
+  width: 440px;
+  min-height: 360px;
+  margin: 0;
+  padding: 8px;
+  overflow: hidden;
+  background: #c9e7fb;
+  box-sizing: border-box;
+}
+
+.popup-window {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.window-body {
+  min-height: 280px;
+}
+
+[role="tablist"] {
+  margin-bottom: 0;
+}
+
+[role="tabpanel"] {
+  min-height: 225px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+[role="tabpanel"][hidden] {
+  display: none;
+}
+
+fieldset {
+  min-height: 180px;
+  box-sizing: border-box;
+}
+
+select {
+  display: block;
+  width: 100%;
+  margin: 8px 0 12px;
+}
+
+.hint,
+.status-text {
+  color: #4b4b4b;
+}
+
+.status-text {
+  min-height: 18px;
+  margin: 8px 2px 0;
+}
+
+#toggle-capture {
+  min-width: 110px;
+}

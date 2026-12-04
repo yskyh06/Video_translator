@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "일본어 화면 자막 번역기 - WebGPU 검증판",
+  "description": "영상 속 일본어 자막을 로컬 WebGPU OCR과 로컬 번역 모델로 한국어 또는 영어로 번역합니다.",
+  "version": "0.1.1",
+  "minimum_chrome_version": "138",
+  "action": {
+    "default_title": "로컬 자막 번역기",
+    "default_popup": "popup.html"
+  },
+  "options_page": "settings.html",
+  "permissions": [
+    "offscreen",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "assets/background.js",
+    "type": "module"
+  },
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://paddle-model-ecology.bj.bcebos.com/*",
+    "https://huggingface.co/*",
+    "https://*.huggingface.co/*",
+    "https://*.hf.co/*",
+    "https://*.xethub.hf.co/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["assets/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "cross_origin_embedder_policy": {
+    "value": "require-corp"
+  },
+  "cross_origin_opener_policy": {
+    "value": "same-origin"
+  }
+}

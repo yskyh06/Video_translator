@@ -1,0 +1,33 @@
+{
+  "name": "japanese-screen-subtitle-translator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-browser local WebGPU OCR and Japanese subtitle translation extension",
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node scripts/check-extension-csp.mjs",
+    "check:csp": "node scripts/check-extension-csp.mjs",
+    "check": "tsc --noEmit && node scripts/check-subtitle-reconstruction.mjs && node scripts/check-translation-routing.mjs && node scripts/check-proper-noun-protection.mjs",
+    "dev": "vite",
+    "test": "pnpm check && pnpm build"
+  },
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@11.7.0",
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "onnxruntime-node",
+      "sharp"
+    ]
+  },
+  "dependencies": {
+    "7.css": "0.21.1",
+    "@huggingface/transformers": "4.0.0",
+    "@paddleocr/paddleocr-js": "0.4.2",
+    "onnxruntime-web": "1.27.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.2.2",
+    "typescript": "7.0.2",
+    "vite": "8.1.4"
+  }
+}

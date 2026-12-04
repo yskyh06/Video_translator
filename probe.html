@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PP-OCRv6 WebGPU 검증</title>
+  </head>
+  <body>
+    <main class="win7 app-shell">
+      <section class="window active probe-window" role="application" aria-labelledby="window-title">
+        <div class="title-bar">
+          <div id="window-title" class="title-bar-text">일본어 화면 자막 번역기 - WebGPU 기술 검증</div>
+        </div>
+        <div class="window-body has-space">
+          <p class="intro">
+            PP-OCRv6의 핵심 검출·인식 연산이 Chrome WebGPU provider에서 실행되는지 확인합니다.
+          </p>
+
+          <fieldset>
+            <legend>1. 실행 환경</legend>
+            <dl class="status-grid">
+              <dt>Chrome</dt>
+              <dd id="chrome-version">확인 중…</dd>
+              <dt>보안 컨텍스트</dt>
+              <dd id="security-status">확인 중…</dd>
+              <dt>교차 출처 격리</dt>
+              <dd id="isolation-status">확인 중…</dd>
+              <dt>WebGPU</dt>
+              <dd id="webgpu-status">확인 중…</dd>
+              <dt>GPU</dt>
+              <dd id="gpu-status">확인 중…</dd>
+            </dl>
+          </fieldset>
+
+          <fieldset>
+            <legend>2. OCR 모델</legend>
+            <div class="field-row">
+              <label for="model-select">검증할 모델:</label>
+              <select id="model-select">
+                <option value="small">빠른 분석 (PP-OCRv6 Small)</option>
+                <option value="medium">정확한 분석 (PP-OCRv6 Medium)</option>
+              </select>
+              <button id="initialize-button" class="default" type="button">모델 내려받기 및 초기화</button>
+            </div>
+            <p class="hint">모델은 PaddleOCR 공식 저장소에서 내려받으며, 화면 이미지는 외부로 전송하지 않습니다.</p>
+            <div id="model-progress" role="progressbar" class="marquee" aria-label="모델 초기화 진행률" hidden></div>
+          </fieldset>
+
+          <fieldset>
+            <legend>3. 일본어 인식 시험</legend>
+            <div class="canvas-wrap">
+              <canvas id="sample-canvas" width="960" height="240" aria-label="일본어 테스트 자막"></canvas>
+            </div>
+            <div class="button-row">
+              <button id="run-sample-button" type="button" disabled>기본 이미지 인식</button>
+              <label role="button" tabindex="0">
+                <input id="image-input" type="file" accept="image/png,image/jpeg,image/webp" disabled />
+                사용자 이미지 선택
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset id="translategemma-probe">
+            <legend>4. TranslateGemma 4B WebGPU 번역 시험</legend>
+            <p class="warning">
+              실험용 고품질 번역 모델입니다. 최초 실행 시 약 3.1GB를 Hugging Face에서 내려받아
+              이 확장 프로그램의 로컬 캐시에 저장합니다. 입력 문장은 외부 번역 API로 전송하지 않습니다.
+            </p>
+            <textarea id="tg-input" rows="4">この列車には乗車券の他に特急券が必要です</textarea>
+            <div class="button-row">
+              <button id="tg-initialize" type="button">3.1GB 모델 다운로드 및 초기화</button>
+              <button id="tg-translate" type="button" disabled>예문 번역</button>
+              <button id="tg-unload" type="button" disabled>GPU 메모리에서 해제</button>
+              <button id="tg-clear-cache" type="button">다운로드 캐시 삭제</button>
+            </div>
+            <progress id="tg-progress" max="100" aria-label="TranslateGemma 다운로드 진행률" hidden></progress>
+            <p id="tg-status" class="hint" aria-live="polite">아직 모델을 불러오지 않았습니다.</p>
+            <table class="result-table compact-table">
+              <tbody>
+                <tr><th>모델 초기화 시간</th><td id="tg-initialization-time">-</td></tr>
+                <tr><th>문장 번역 시간</th><td id="tg-translation-time">-</td></tr>
+                <tr><th>번역 결과</th><td id="tg-output">-</td></tr>
+              </tbody>
+            </table>
+            <details class="benchmark-panel">
+              <summary>Translation API와 10개 자막 비교 시험</summary>
+              <p class="hint">두 번역기를 모두 준비한 뒤 실행합니다. 약 20~40초 동안 순차 처리하며 결과는 저장하지 않습니다.</p>
+              <button id="tg-run-benchmark" type="button" disabled>10개 문장 비교 시작</button>
+              <span id="tg-benchmark-status" class="hint">먼저 위의 Translation API 번역기를 준비해 주세요.</span>
+              <p id="tg-benchmark-summary" class="benchmark-summary">아직 측정하지 않았습니다.</p>
+              <div class="benchmark-wrap">
+                <table class="result-table benchmark-table">
+                  <thead>
+                    <tr>
+                      <th>#</th><th>유형</th><th>일본어 원문</th><th>확인할 표현</th>
+                      <th>Translation API</th><th>API 시간</th><th>TranslateGemma 및 시간</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tg-benchmark-body"></tbody>
+                </table>
+              </div>
+            </details>
+          </fieldset>
+
+          <fieldset>
+            <legend>5. 자동 고유명사 보호 비교 시험</legend>
+            <p class="warning">
+              제품 기능에 연결되지 않은 기술 검증입니다. Gemini Nano는 한국어 번역이 아니라 일본어 원문에서
+              실제로 존재하는 고유명사 부분만 추출하며, Translation API가 이름과 문장을 각각 번역합니다.
+            </p>
+            <div class="button-row">
+              <button id="pn-prepare-nano" type="button">Gemini Nano 탐지기 준비</button>
+              <button id="pn-release-nano" type="button" disabled>Nano 메모리 해제</button>
+              <button id="pn-run-benchmark" type="button" disabled>5개 고유명사 비교 시작</button>
+            </div>
+            <p id="pn-status" class="hint" aria-live="polite">Translation API와 Gemini Nano를 준비해 주세요.</p>
+            <p id="pn-summary" class="benchmark-summary">아직 측정하지 않았습니다.</p>
+            <div class="benchmark-wrap">
+              <table class="result-table benchmark-table proper-noun-table">
+                <thead>
+                  <tr>
+                    <th>#</th><th>유형</th><th>일본어 원문</th><th>확인할 표현</th>
+                    <th>전체 문장 API</th><th>기준 이름 보호</th><th>Nano 추출 결과</th><th>Nano 자동 보호</th>
+                  </tr>
+                </thead>
+                <tbody id="pn-benchmark-body"></tbody>
+              </table>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>6. 검증 결과</legend>
+            <div id="verdict" class="verdict neutral">아직 검증하지 않았습니다.</div>
+            <table class="result-table">
+              <tbody>
+                <tr><th>요청 실행기</th><td id="requested-backend">-</td></tr>
+                <tr><th>검출 실행기</th><td id="det-provider">-</td></tr>
+                <tr><th>인식 실행기</th><td id="rec-provider">-</td></tr>
+                <tr><th>초기화 시간</th><td id="initialization-time">-</td></tr>
+                <tr><th>OCR 처리 시간</th><td id="inference-time">-</td></tr>
+                <tr><th>인식 결과</th><td id="recognized-text">-</td></tr>
+              </tbody>
+            </table>
+            <details>
+              <summary>상세 로그</summary>
+              <pre id="log-output" aria-live="polite"></pre>
+            </details>
+          </fieldset>
+        </div>
+        <div class="status-bar">
+          <p id="status-message" class="status-bar-field">준비됨</p>
+          <p class="status-bar-field">실행 데이터는 로컬에서만 처리</p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/probe.ts"></script>
+  </body>
+</html>

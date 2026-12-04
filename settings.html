@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>로컬 자막 번역 설정</title>
+  </head>
+  <body>
+    <main class="win7 settings-shell">
+      <section class="window active settings-window">
+        <div class="title-bar"><div class="title-bar-text">일본어 화면 자막 번역기 설정</div></div>
+        <div class="window-body has-space">
+          <fieldset>
+            <legend>로컬 모델 준비</legend>
+            <p>자동 모드에서는 PP-OCRv6 Small과 TranslateGemma 4B를 사용합니다.</p>
+            <div class="settings-row">
+              <button id="prepare-ocr" type="button" class="default">Small OCR 다운로드 및 준비</button>
+              <strong id="ocr-status">확인 전</strong>
+            </div>
+            <p class="hint">최초 다운로드는 약 31MB입니다. 이 페이지에서 WebGPU 실행까지 확인합니다.</p>
+            <div class="settings-row">
+              <button id="prepare-gemma" type="button">TranslateGemma 3.1GB 다운로드 및 준비</button>
+              <button id="delete-gemma" type="button">다운로드 캐시 삭제</button>
+              <strong id="gemma-status">확인 전</strong>
+            </div>
+            <p class="hint">TranslateGemma 4B q4를 WebGPU에서 실행합니다. 실패하면 다른 번역기로 자동 전환하지 않고 오류를 표시합니다.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>TranslateGemma 자막 프롬프트</legend>
+            <p>줄바꿈과 이전 자막 문맥을 해석하는 규칙입니다. 모델 제어 형식과 현재·이전 자막은 프로그램이 안전하게 덧붙입니다.</p>
+            <label for="translation-prompt"><strong>사용자 번역 규칙</strong></label>
+            <textarea id="translation-prompt" rows="14" spellcheck="false"></textarea>
+            <div class="settings-row prompt-actions">
+              <button id="save-translation-prompt" type="button" class="default">프롬프트 저장</button>
+              <button id="reset-translation-prompt" type="button">기본값으로 초기화</button>
+              <span id="translation-prompt-count" class="hint">0자</span>
+            </div>
+            <p class="hint"><code>{{TARGET_LANGUAGE}}</code>는 선택한 번역 언어 이름으로 바뀝니다. 저장한 내용은 이 PC의 확장 프로그램 저장소에만 보관됩니다.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>빠른 설정</legend>
+            <div class="form-grid">
+              <label for="target-language">번역 언어</label>
+              <select id="target-language">
+                <option value="ko">한국어 (JA → KO)</option>
+                <option value="en">English (JA → EN)</option>
+              </select>
+              <label for="capture-interval">인식 간격</label>
+              <select id="capture-interval">
+                <option value="1000">1초 — 빠름</option>
+                <option value="2000">2초 — 균형</option>
+                <option value="3000">3초 — 절전</option>
+              </select>
+              <span>번역 방식</span>
+              <strong>TranslateGemma 4B q4 · WebGPU</strong>
+            </div>
+            <p class="hint">현재 시험 단계에서는 TranslateGemma 4B만 사용합니다.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>사용 방법과 개인정보</legend>
+            <ol>
+              <li>이 페이지에서 OCR과 TranslateGemma 모델을 한 번 준비합니다.</li>
+              <li>YouTube 재생바의 <strong>OCR</strong> 버튼을 눌러 자막 영역 선택 화면을 엽니다.</li>
+              <li>번역할 영역을 드래그하고 <strong>이 영역 사용</strong>을 누르면 자동 인식을 시작합니다.</li>
+            </ol>
+            <p>영상 프레임과 자막은 로컬 메모리에서만 처리하며 외부 이미지 API로 전송하거나 디스크에 저장하지 않습니다.</p>
+          </fieldset>
+
+          <details>
+            <summary>기술 검증 화면</summary>
+            <p>개별 이미지와 번역 엔진 비교는 기술 검증 화면에서 확인할 수 있습니다. 이 화면은 실제 YouTube 실행 설정과 분리되어 있습니다.</p>
+            <button id="open-probe" type="button">기술 검증 화면 열기</button>
+          </details>
+          <details>
+            <summary>탐색 복구 진단 기록</summary>
+            <p>최근 처리 단계만 임시 저장합니다. 영상 이미지와 자막 원문은 저장하지 않습니다.</p>
+            <div class="settings-row">
+              <button id="refresh-pipeline-trace" type="button">기록 새로고침</button>
+              <button id="clear-pipeline-trace" type="button">기록 지우기</button>
+            </div>
+            <pre id="pipeline-trace">기록을 불러오지 않았습니다.</pre>
+          </details>
+          <p id="settings-message" class="settings-message" aria-live="polite">설정을 불러오는 중…</p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/settings.ts"></script>
+  </body>
+</html>

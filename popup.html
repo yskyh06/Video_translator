@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>로컬 자막 번역기</title>
+  </head>
+  <body class="win7">
+    <main class="window active popup-window">
+      <div class="title-bar"><div class="title-bar-text">일본어 화면 자막 번역기</div></div>
+      <div class="window-body has-space">
+        <menu role="tablist" aria-label="기능별 설정">
+          <button role="tab" aria-selected="true" aria-controls="run-panel" data-tab="run-panel">실행</button>
+          <button role="tab" aria-selected="false" aria-controls="translation-panel" data-tab="translation-panel">번역</button>
+          <button role="tab" aria-selected="false" aria-controls="recognition-panel" data-tab="recognition-panel">인식</button>
+          <button role="tab" aria-selected="false" aria-controls="info-panel" data-tab="info-panel">정보</button>
+        </menu>
+        <section role="tabpanel" id="run-panel">
+          <fieldset>
+            <legend>현재 YouTube 탭</legend>
+            <p id="permission-message">실행 가능 여부를 확인하고 있습니다…</p>
+            <button id="toggle-capture" type="button" class="default" disabled>자막 영역 선택</button>
+          </fieldset>
+          <p id="popup-status" class="status-text" aria-live="polite">준비 중…</p>
+        </section>
+        <section role="tabpanel" id="translation-panel" hidden>
+          <fieldset>
+            <legend>번역</legend>
+            <label for="target-language">일본어 자막을 다음 언어로 번역</label>
+            <select id="target-language">
+              <option value="ko">한국어 (JA → KO)</option>
+              <option value="en">English (JA → EN)</option>
+            </select>
+            <p><strong>번역 방식:</strong> TranslateGemma 4B q4 · WebGPU</p>
+            <p class="hint" id="quality-status">준비 여부 확인 중…</p>
+            <p class="hint">번역 모델은 브라우저 안에서 실행하며 영상 이미지를 외부로 보내지 않습니다.</p>
+          </fieldset>
+        </section>
+        <section role="tabpanel" id="recognition-panel" hidden>
+          <fieldset>
+            <legend>OCR 인식</legend>
+            <label for="capture-interval">화면 확인 간격</label>
+            <select id="capture-interval">
+              <option value="1000">1초 — 빠름</option>
+              <option value="2000">2초 — 균형</option>
+              <option value="3000">3초 — 절전</option>
+            </select>
+            <p><strong>Small 모델:</strong> <span id="model-status">확인 중…</span></p>
+            <button id="open-model-settings" type="button">모델 준비 및 전체 설정</button>
+          </fieldset>
+        </section>
+        <section role="tabpanel" id="info-panel" hidden>
+          <fieldset>
+            <legend>로컬 처리</legend>
+            <p>YouTube 영상 프레임, 일본어 OCR, 번역 결과는 로컬 메모리에서만 처리합니다.</p>
+            <button id="open-settings" type="button">전체 설정 페이지 열기</button>
+          </fieldset>
+        </section>
+      </div>
+      <div class="status-bar">
+        <p class="status-bar-field">PP-OCRv6 Small · WebGPU</p>
+        <p class="status-bar-field">TranslateGemma 4B</p>
+      </div>
+    </main>
+    <script type="module" src="/src/popup.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+:root { background: #d7e9f7; font-family: "Segoe UI", "Malgun Gothic", sans-serif; }
+body { margin: 0; min-width: 720px; }
+.settings-shell { box-sizing: border-box; margin: 0 auto; max-width: 900px; padding: 28px; }
+.settings-window { width: 100%; }
+.window-body fieldset + fieldset { margin-top: 14px; }
+.settings-row { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
+.form-grid { align-items: center; display: grid; gap: 10px 16px; grid-template-columns: 130px minmax(240px, 1fr); }
+.hint { color: #555; font-size: 12px; }
+.prompt-actions { margin-top: 8px; }
+#translation-prompt {
+  box-sizing: border-box;
+  display: block;
+  font: 13px/1.45 Consolas, "Malgun Gothic", monospace;
+  margin-top: 7px;
+  min-height: 250px;
+  resize: vertical;
+  width: 100%;
+}
+.settings-message { border-top: 1px solid #aaa; margin-bottom: 0; padding-top: 10px; }
+ol { padding-left: 24px; }
+#pipeline-trace {
+  background: #fff;
+  border: 1px solid #aaa;
+  box-sizing: border-box;
+  font: 12px/1.45 Consolas, monospace;
+  max-height: 280px;
+  overflow: auto;
+  padding: 8px;
+  white-space: pre-wrap;
+}

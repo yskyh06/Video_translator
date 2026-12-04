@@ -1,0 +1,6 @@
+diff --git a/modules/js/CMakeLists.txt b/modules/js/CMakeLists.txt
+--- a/modules/js/CMakeLists.txt
++++ b/modules/js/CMakeLists.txt
+@@ -75,1 +75,1 @@
+-set(EMSCRIPTEN_LINK_FLAGS "${EMSCRIPTEN_LINK_FLAGS} -s FORCE_FILESYSTEM=1 --use-preload-plugins --bind --post-js ${JS_HELPER} ${COMPILE_FLAGS}")
++set(EMSCRIPTEN_LINK_FLAGS "${EMSCRIPTEN_LINK_FLAGS} -s FORCE_FILESYSTEM=1 --use-preload-plugins --bind -s DYNAMIC_EXECUTION=0 -s EMBIND_AOT=1 --post-js ${JS_HELPER} ${COMPILE_FLAGS}")
