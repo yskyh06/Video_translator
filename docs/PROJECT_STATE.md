@@ -4,12 +4,12 @@ Last updated: 2026-12-04 (HW6 plan written in docs/HW6_PLAN.md; no code changed 
 
 ## Active goal
 
-Submit this project as HW6 by 2026-12-09 23:59: a local-only Chrome lite extension plus a TypeScript/Node Docker server that serves the model download catalog and `/health`, deployed by GitHub Actions (test gate -> Docker Hub -> SSH VM). See the 2026-12-04 entry in `docs/DECISIONS.md`.
+Submit this project as HW6 by 2026-12-09 23:59: a local-only Chrome lite extension plus a TypeScript/Node Docker server that serves the model download catalog and `/health`, deployed by GitHub Actions (test gate -> Docker Hub -> self-hosted runner on this PC). See the 2026-12-04 entry in `docs/DECISIONS.md`.
 
 ## HW6 next exact actions
 
 1. Done locally: `main` has the baseline and AGENTS.md TDD commits; `.env` and the course PDF are ignored. GitHub: done 2026-12-05. `main` is pushed to https://github.com/yskyh06/Video_translator and tracks `origin/main`; the old "Beta 1" commit is kept as tag `beta-1`. Feature branches are not pushed yet.
-2. Plan is in `docs/HW6_PLAN.md`. Rules 1–3 are GREEN on `feat/translation-check` (rule 3 `feat:` uncommitted). Per-caption failures now show `[원문]` source (see DECISIONS 2026-12-05); needs a manual Chrome check. PR #1 (rules 1–3 + CI test job) is merged into `main`. Stage 2 on `feat/catalog-server`: rules 4–6 are GREEN (`src/catalog.ts`, `src/bundled-catalog.ts`, `src/download-check.ts`), rule 6 `feat:` uncommitted. All six HW6 rules are done. Catalog server + Dockerfile added (uncommitted). Next: PR #2 for this branch, deploy workflow (Docker Hub + SSH VM + `/health` rollback), then wire catalog loading, size check, and fallback counts into the extension.
+2. Plan is in `docs/HW6_PLAN.md`. Rules 1–3 are GREEN on `feat/translation-check` (rule 3 `feat:` uncommitted). Per-caption failures now show `[원문]` source (see DECISIONS 2026-12-05); needs a manual Chrome check. PR #1 (rules 1–3 + CI test job) is merged into `main`. Stage 2 on `feat/catalog-server`: rules 4–6 are GREEN (`src/catalog.ts`, `src/bundled-catalog.ts`, `src/download-check.ts`), rule 6 `feat:` uncommitted. All six HW6 rules are done. PR #2 (catalog server) merged. Deploy pipeline written on `feat/deploy` (uncommitted, not yet run). Next: user registers a Windows self-hosted runner and two Docker Hub secrets, PR #3, merge → first deploy to this PC (`http://localhost/health`); break a test on purpose for the blocked-run screenshot; then wire catalog loading, size check, and fallback counts into the extension.
 3. For each rule: commit the failing test (`test:`), then the smallest implementation (`feat:`).
 4. Add the catalog server with an injectable fetch so tests stay offline; add the bundled-catalog fallback in the extension.
 5. Add the workflow: test job first, build/deploy `needs: test`, `/health` commit check with rollback.

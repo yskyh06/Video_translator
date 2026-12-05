@@ -10,7 +10,6 @@ permissions:
 
 jobs:
   # Tests use fake models only: no GPU, network model download, or secrets.
-  # Stage 4 adds build and deploy jobs with `needs: test`.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -22,3 +21,36 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+
+  # Build and deploy run only after tests pass, and only for pushes to main (never for PRs).
+  build:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          build-args: GIT_COMMIT=${{ github.sha }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/video-translator-catalog:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/video-translator-catalog:latest
+
+  # Runs on the self-hosted runner (this PC, Docker Desktop). Needs no SSH or server secrets.
+  deploy:
+    needs: build
+    runs-on: self-hosted
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace the container; roll back if /health does not report this commit
+        shell: bash
+        env:
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/video-translator-catalog
+          SHA: ${{ github.sha }}
+        run: bash scripts/deploy.sh
