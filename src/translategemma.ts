@@ -5,6 +5,7 @@ import {
   buildTranslateGemmaSubtitlePrompt,
   type SubtitleTranslationContext
 } from "./translation-prompt";
+import { checkTranslation } from "./translation-check";
 
 type GeneratorPipeline = {
   (input: unknown, options: Record<string, unknown>): Promise<unknown>;
@@ -40,16 +41,6 @@ function structuredTranslationMessages(
     { role: "assistant", content: previous.translation },
     { role: "user", content: content(text) }
   ];
-}
-
-function looksUntranslated(source: string, output: string, targetLanguage: "ko" | "en"): boolean {
-  const compactSource = source.normalize("NFKC").replace(/\s+/gu, "");
-  const compactOutput = output.normalize("NFKC").replace(/\s+/gu, "");
-  if (compactSource === compactOutput) return true;
-  const japaneseCount = (compactOutput.match(/[\u3040-\u30ff\u3400-\u9fff]/gu) ?? []).length;
-  if (japaneseCount < 2) return false;
-  if (targetLanguage === "ko") return !/[\uac00-\ud7a3]/u.test(compactOutput);
-  return (compactOutput.match(/[A-Za-z]/gu) ?? []).length < 3;
 }
 
 function translatedText(output: unknown): string {
@@ -114,7 +105,7 @@ export class TranslateGemma {
     });
     let textResult = translatedText(output);
     let usedStandardFallback = false;
-    if (options?.instructions && looksUntranslated(trimmed, textResult, targetLanguage)) {
+    if (options?.instructions && !checkTranslation(trimmed, textResult, targetLanguage).ok) {
       usedStandardFallback = true;
       const fallbackOutput = await this.generator(
         structuredTranslationMessages(trimmed, targetLanguage, options.previous),

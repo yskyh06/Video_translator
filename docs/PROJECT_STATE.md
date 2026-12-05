@@ -8,8 +8,8 @@ Submit this project as HW6 by 2026-12-09 23:59: a local-only Chrome lite extensi
 
 ## HW6 next exact actions
 
-1. Create the first commit and a `main` branch on GitHub; add `.env` to `.gitignore` before any secret exists.
-2. Plan written in `docs/HW6_PLAN.md` (7 rules, LLM fallback table, pipeline). Review it, then start rule 1 test-first.
+1. Done locally: `main` has the baseline and AGENTS.md TDD commits; `.env` and the course PDF are ignored. GitHub: done 2026-12-05. `main` is pushed to https://github.com/yskyh06/Video_translator and tracks `origin/main`; the old "Beta 1" commit is kept as tag `beta-1`. Feature branches are not pushed yet.
+2. Plan is in `docs/HW6_PLAN.md`. Rule 1 is GREEN on `feat/translation-check` (uncommitted); next: person commits `feat:`, then rule 2 (missing number) test-first.
 3. For each rule: commit the failing test (`test:`), then the smallest implementation (`feat:`).
 4. Add the catalog server with an injectable fetch so tests stay offline; add the bundled-catalog fallback in the extension.
 5. Add the workflow: test job first, build/deploy `needs: test`, `/health` commit check with rollback.
