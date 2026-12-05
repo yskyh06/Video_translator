@@ -6,6 +6,6 @@ const handle = createHandler(BUNDLED_CATALOG, CATALOG_VERSION, process.env.GIT_C
 const port = Number(process.env.PORT) || 8080;
 
 createServer((request, response) => {
-  const reply = handle(request.method ?? "GET", new URL(request.url ?? "/", "http://localhost").pathname);
+  const reply = handle(request.method ?? "GET", request.url ?? "/");
   response.writeHead(reply.status, reply.headers).end(reply.body);
 }).listen(port, () => console.log(`catalog server on :${port}`));

@@ -16,7 +16,14 @@ export function createHandler(entries: readonly unknown[], version: string, comm
     headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
     body: JSON.stringify(body)
   });
-  return (method: string, path: string): Reply => {
+  // url is the raw request target; parsing it here keeps a malformed one (such as "//") from crashing the process.
+  return (method: string, url: string): Reply => {
+    let path: string;
+    try {
+      path = new URL(url, "http://localhost").pathname;
+    } catch {
+      return json(400, { error: "bad_request" });
+    }
     if (path !== "/catalog" && path !== "/health") return json(404, { error: "not_found" });
     if (method !== "GET") return json(405, { error: "method_not_allowed" });
     if (path === "/catalog") return json(200, { version, models });

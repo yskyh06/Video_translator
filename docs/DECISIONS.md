@@ -2,6 +2,13 @@
 
 This file records durable decisions, not a chat transcript.
 
+## 2026-12-05 — Subagent review: fix the server crash, guard the runner by settings, defer the rest
+
+- Decision: three read-only reviewer subagents (correctness, security, deploy) produced 12 findings (`evidence/review_findings.md`). Fixed A test-first (rule 7: an unparsable request URL such as `//` returned no response and restarted the container; the handler now parses the raw URL and answers 400). Handled C by settings: before the repo is made public, require approval for outside-contributor workflow runs, keep `run.cmd` running only while deploying, and remove the runner after submission.
+- Deferred with reasons: B/H deploy rollback edge cases and G run ordering (single developer, deploys verified); D Korean unit numbers and E unchanged non-Japanese lines (both fail safe to the marked `[원문]` source); F offscreen re-validation, J owner allowlist, K size cap (catalog server is local-only); L other dtypes (the app downloads one dtype). I (WSL bash) rejected: Git Bash is first on PATH and deploys succeeded.
+- Reason: the user chose a minimal fix set because HW6 requires a review with fixes and a report, not every finding fixed.
+- Alternatives rejected: fixing every finding before submission; ignoring C, which would expose this PC once the repo is public.
+
 ## 2026-12-05 — Deploy on a self-hosted runner with a health-checked swap
 
 - Decision: the `deploy` job runs on a GitHub Actions self-hosted runner on the developer PC (Docker Desktop), matching the HW6 tutorial, whose secrets are only Docker Hub credentials. `scripts/deploy.sh` swaps one container (`vt-catalog`, host port 80), requires `/health` to report the new commit within 60 s, and otherwise restarts the previous image and fails the job.
