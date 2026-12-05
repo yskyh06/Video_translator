@@ -453,7 +453,8 @@ async function beginCropFlow(): Promise<void> {
       ocrRuntimeStatus: "not-ready",
       targetLanguage: "ko",
       intervalMs: 1000,
-      translateGemmaPreparedStatus: "not-ready"
+      translateGemmaPreparedStatus: "not-ready",
+      translateGemmaModel: null
     });
     const legacyReady = assets.ocrAssetsStatus === "not-ready" && assets.ocrRuntimeStatus === "ready";
     if (assets.ocrAssetsStatus !== "ready" && !legacyReady) {
@@ -463,7 +464,8 @@ async function beginCropFlow(): Promise<void> {
     }
     const targetLanguage = assets.targetLanguage === "en" ? "en" : "ko";
     activeTargetLanguage = targetLanguage;
-    if (assets.translateGemmaPreparedStatus !== "ready") {
+    // A model prepared before revision pinning has no stored catalog entry and must be prepared again.
+    if (assets.translateGemmaPreparedStatus !== "ready" || !assets.translateGemmaModel) {
       showStatus("MODEL_ASSETS", "TranslateGemma 4B 모델을 먼저 준비해야 합니다. 설정 페이지를 엽니다.");
       await chrome.runtime.sendMessage({ type: "OPEN_SETTINGS" });
       return;

@@ -2,6 +2,7 @@ import {
   loadTranslateGemmaPrompt,
   TRANSLATEGEMMA_PROMPT_STORAGE_KEY
 } from "./translation-prompt";
+import { validateCatalog } from "./catalog";
 
 interface FrameRequest {
   tabId: number;
@@ -189,9 +190,12 @@ chrome.runtime.onMessage.addListener((message, sender) => {
     recognitionTabs.add(tabId);
     cancelOffscreenRelease();
     void ensureOffscreenDocument()
-      .then(() => chrome.runtime.sendMessage({
+      .then(() => chrome.storage.local.get({ translateGemmaModel: null }))
+      .then((stored) => chrome.runtime.sendMessage({
         type: "PREPARE_PIPELINE_OFFSCREEN",
         tabId,
+        // The catalog entry saved when the model was prepared; re-validated because storage is outside this code.
+        model: validateCatalog([stored.translateGemmaModel]).models[0],
         sourceLanguage: typeof message.sourceLanguage === "string" ? message.sourceLanguage : "ja",
         targetLanguage: message.targetLanguage === "en" ? "en" : "ko",
         translationEngine: "gemma",
