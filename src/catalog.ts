@@ -27,15 +27,41 @@ export interface CatalogLoad {
   discarded: CatalogValidation["discarded"];
 }
 
+const TIMED_OUT = Symbol("timed out");
+
 // fetchCatalogText returns the response body and throws on network or HTTP errors.
 export async function loadCatalog(
   fetchCatalogText: () => Promise<string>,
-  _bundled: readonly CatalogModel[],
-  _timeoutMs = 3000
+  bundled: readonly CatalogModel[],
+  timeoutMs = 3000
 ): Promise<CatalogLoad> {
-  const data = JSON.parse(await fetchCatalogText()) as { models: CatalogModel[] };
-  return { models: data.models, source: "server", discarded: [] };
+  const fallback = (reason: CatalogFallbackReason, discarded: CatalogLoad["discarded"] = []): CatalogLoad =>
+    ({ models: [...bundled], source: "bundled", reason, discarded });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let text: string | typeof TIMED_OUT;
+  try {
+    text = await Promise.race([
+      fetchCatalogText(),
+      new Promise<typeof TIMED_OUT>((resolve) => { timer = setTimeout(() => resolve(TIMED_OUT), timeoutMs); })
+    ]);
+  } catch {
+    return fallback("unreachable");
+  } finally {
+    clearTimeout(timer);
+  }
+  if (text === TIMED_OUT) return fallback("timeout");
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return fallback("invalid");
+  }
+  const entries = (data as { models?: unknown } | null)?.models;
+  if (!Array.isArray(entries)) return fallback("invalid");
+  const { models, discarded } = validateCatalog(entries);
+  return models.length ? { models, source: "server", discarded } : fallback("empty", discarded);
 }
+
 
 const DTYPES: readonly string[] = ["q4", "q4f16", "fp16"];
 // Each segment must start with a letter or digit, so "..", "." and URL schemes cannot pass.
