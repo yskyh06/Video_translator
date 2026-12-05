@@ -6,6 +6,7 @@ import {
   type SubtitleAnchor
 } from "./subtitle-reconstruction";
 import { TranslateGemma } from "./translategemma";
+import type { CatalogModel } from "./catalog";
 import {
   type SubtitleTranslationContext
 } from "./translation-prompt";
@@ -16,6 +17,7 @@ type OcrInstance = Awaited<ReturnType<typeof PaddleOCR.create>>;
 
 let ocrPromise: Promise<OcrInstance> | null = null;
 let translateGemmaPromise: Promise<TranslateGemma> | null = null;
+let preparedModel: CatalogModel | undefined;
 const subtitleAnchors = new Map<string, SubtitleAnchor>();
 const latestSeekSequences = new Map<number, number>();
 let previousText = "";
@@ -94,7 +96,7 @@ async function getTranslateGemma(tabId: number): Promise<TranslateGemma> {
       await sendStatus(tabId, "TRANSLATEGEMMA_INITIALIZE", "loading", "TranslateGemma 4B를 GPU 메모리에 로드하는 중…");
       try {
         const startedAt = performance.now();
-        const instance = await TranslateGemma.create();
+        const instance = await TranslateGemma.create(undefined, preparedModel);
         await sendStatus(tabId, "TRANSLATEGEMMA_INITIALIZE", "ready", "TranslateGemma 4B 준비 완료", {
           elapsedMs: performance.now() - startedAt
         });
@@ -330,6 +332,7 @@ async function processFrame(message: {
 
 chrome.runtime.onMessage.addListener((message) => {
   if (message.type === "PREPARE_PIPELINE_OFFSCREEN" && typeof message.tabId === "number") {
+    preparedModel = message.model;
     void preparePipeline(message.tabId);
   } else if (message.type === "PROCESS_CROP_FRAME_OFFSCREEN" && typeof message.tabId === "number") {
     const incomingSeekSequence = Number.isInteger(message.seekSequence) ? message.seekSequence : 0;

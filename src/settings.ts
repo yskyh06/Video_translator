@@ -7,6 +7,9 @@ import {
   TRANSLATEGEMMA_PROMPT_STORAGE_KEY,
   validateTranslateGemmaPrompt
 } from "./translation-prompt";
+import { loadCatalog, type CatalogFallbackReason, type CatalogModel } from "./catalog";
+import { BUNDLED_CATALOG } from "./bundled-catalog";
+import { cachedModelBytes, deleteModelCache, verifyDownload, type DownloadCheck } from "./download-check";
 import "7.css/dist/7.scoped.css";
 import "./settings.css";
 
@@ -23,6 +26,43 @@ const translationPrompt = document.querySelector<HTMLTextAreaElement>("#translat
 const saveTranslationPrompt = document.querySelector<HTMLButtonElement>("#save-translation-prompt")!;
 const resetTranslationPrompt = document.querySelector<HTMLButtonElement>("#reset-translation-prompt")!;
 const translationPromptCount = document.querySelector<HTMLElement>("#translation-prompt-count")!;
+const catalogStatus = document.querySelector<HTMLElement>("#catalog-status")!;
+
+// The catalog server deployed by CI on this PC. Its list is validated; the bundled list is the fallback.
+const CATALOG_URL = "http://localhost/catalog";
+const FALLBACK_REASONS: Record<CatalogFallbackReason, string> = {
+  unreachable: "서버 연결 안 됨",
+  timeout: "서버 응답 3초 초과",
+  invalid: "서버 응답 형식 오류",
+  empty: "서버 목록에 쓸 수 있는 모델 없음"
+};
+
+async function loadModelCatalog(): Promise<CatalogModel> {
+  const result = await loadCatalog(async () => {
+    const response = await fetch(CATALOG_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.text();
+  }, BUNDLED_CATALOG);
+  const model = result.models.find((entry) => entry.id === BUNDLED_CATALOG[0]!.id) ?? result.models[0]!;
+  const pinned = `${model.label}, revision ${model.revision.slice(0, 7)}`;
+  catalogStatus.textContent = result.source === "server"
+    ? `모델 목록: 서버 (${pinned})`
+    : `모델 목록: 내장 목록 (${pinned}) — ${FALLBACK_REASONS[result.reason ?? "unreachable"]}`;
+  return model;
+}
+const catalogModel = loadModelCatalog();
+
+function downloadProblem(check: Exclude<DownloadCheck, { ok: true }>): string {
+  if (check.reason === "size_mismatch") {
+    const sizes = `${check.actualBytes.toLocaleString("ko-KR")} / ${check.expectedBytes.toLocaleString("ko-KR")} 바이트`;
+    return check.cacheDeleted
+      ? `다운로드 크기가 목록과 다릅니다 (${sizes}). 이 버전의 캐시를 삭제했으니 다시 준비해 주세요.`
+      : `다운로드 크기가 목록과 다릅니다 (${sizes}). 캐시 삭제에도 실패했습니다. 캐시 삭제 후 다시 준비해 주세요.`;
+  }
+  return check.reason === "not_downloaded"
+    ? "브라우저 캐시에서 모델 파일을 찾지 못했습니다."
+    : "캐시 크기를 확인하지 못했습니다. 캐시는 그대로 두었습니다.";
+}
 
 function updatePromptCount(): void {
   const count = translationPrompt.value.length;
@@ -63,7 +103,8 @@ async function loadSettings(): Promise<void> {
     ocrAssetsStatus: "not-ready",
     ocrAssetsMessage: "모델을 다운로드하지 않음",
     ocrRuntimeStatus: "not-ready",
-    translateGemmaPreparedStatus: "not-ready"
+    translateGemmaPreparedStatus: "not-ready",
+    translateGemmaModel: null
   });
   targetLanguage.value = stored.targetLanguage === "en" ? "en" : "ko";
   captureInterval.value = String([1000, 2000, 3000].includes(Number(stored.intervalMs)) ? stored.intervalMs : 1000);
@@ -74,7 +115,7 @@ async function loadSettings(): Promise<void> {
     await chrome.storage.local.set({ ocrAssetsStatus: "ready", ocrAssetsMessage: "Small 모델 다운로드 완료" });
   }
   ocrStatus.textContent = migratedFromLegacy ? "Small 모델 다운로드 완료" : String(stored.ocrAssetsMessage);
-  gemmaStatus.textContent = stored.translateGemmaPreparedStatus === "ready"
+  gemmaStatus.textContent = stored.translateGemmaPreparedStatus === "ready" && stored.translateGemmaModel
     ? "TranslateGemma 준비 완료"
     : stored.translateGemmaPreparedStatus === "error" ? "이전 준비 실패 — 캐시 삭제 후 다시 시도해 주세요" : "모델 준비 필요";
   translationPrompt.value = await loadTranslateGemmaPrompt();
@@ -166,9 +207,16 @@ prepareGemma.addEventListener("click", async () => {
   gemmaStatus.textContent = "TranslateGemma 다운로드 및 WebGPU 초기화 중…";
   let instance: TranslateGemma | null = null;
   try {
+    const model = await catalogModel;
     instance = await TranslateGemma.create(({ percent }) => {
       gemmaStatus.textContent = `다운로드 및 초기화 ${percent.toFixed(1)}%`;
-    });
+    }, model);
+    const download = await verifyDownload(
+      model.sizeBytes,
+      () => cachedModelBytes<Request>(caches, model.repo, model.revision),
+      () => deleteModelCache<Request>(caches, model.repo, model.revision)
+    );
+    if (!download.ok) throw new Error(downloadProblem(download));
     const verification = await instance.translate("この列車には乗車券の他に特急券が必要です", "ko");
     if (verification.fallback) throw new Error(`TranslateGemma 검증 번역에 실패했습니다 (${verification.reason}).`);
     gemmaStatus.textContent = "TranslateGemma 준비 완료";
@@ -176,6 +224,7 @@ prepareGemma.addEventListener("click", async () => {
     await chrome.storage.local.set({
       translateGemmaPreparedStatus: "ready",
       translateGemmaPreparedAt: Date.now(),
+      translateGemmaModel: model,
       translationEngine: "gemma",
       translationEngineVersion: 3
     });

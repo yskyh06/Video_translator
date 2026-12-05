@@ -6,6 +6,8 @@ import {
   type SubtitleTranslationContext
 } from "./translation-prompt";
 import { translateWithRetry, type TranslationOutcome } from "./translation-check";
+import type { CatalogModel } from "./catalog";
+import { BUNDLED_CATALOG } from "./bundled-catalog";
 
 type GeneratorPipeline = {
   (input: unknown, options: Record<string, unknown>): Promise<unknown>;
@@ -57,7 +59,11 @@ function translatedText(output: unknown): string {
 export class TranslateGemma {
   private constructor(private generator: GeneratorPipeline) {}
 
-  static async create(onProgress?: (progress: TranslateGemmaProgress) => void): Promise<TranslateGemma> {
+  // model comes from the validated catalog; the download host stays Transformers.js's fixed Hugging Face host.
+  static async create(
+    onProgress?: (progress: TranslateGemmaProgress) => void,
+    model: CatalogModel = BUNDLED_CATALOG[0]!
+  ): Promise<TranslateGemma> {
     if (!("gpu" in navigator)) throw new Error("이 환경에서는 WebGPU를 사용할 수 없습니다.");
     const loadedByFile = new Map<string, number>();
     const { env, pipeline } = await import("@huggingface/transformers");
@@ -68,9 +74,10 @@ export class TranslateGemma {
     // rejects chrome-extension:// request keys, while the large model files still
     // need the normal browser cache.
     env.useWasmCache = false;
-    const generator = await pipeline("text-generation", TRANSLATEGEMMA_MODEL_ID, {
+    const generator = await pipeline("text-generation", model.repo, {
+      revision: model.revision,
       device: "webgpu",
-      dtype: "q4",
+      dtype: model.dtype,
       progress_callback(event: unknown) {
         const detail = event as ProgressEvent;
         if (detail.status !== "progress" || typeof detail.loaded !== "number") return;
@@ -78,7 +85,7 @@ export class TranslateGemma {
         loadedByFile.set(file, detail.loaded);
         const loadedBytes = [...loadedByFile.values()].reduce((sum, value) => sum + value, 0);
         onProgress?.({
-          percent: Math.min(100, (loadedBytes / TRANSLATEGEMMA_EXPECTED_DOWNLOAD_BYTES) * 100),
+          percent: Math.min(100, (loadedBytes / model.sizeBytes) * 100),
           loadedBytes,
           file
         });

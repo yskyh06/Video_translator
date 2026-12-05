@@ -22,3 +22,45 @@ export async function verifyDownload(
   const cacheDeleted = await deleteCache().then(() => true, () => false);
   return { ok: false, reason: "size_mismatch", expectedBytes, actualBytes, cacheDeleted };
 }
+
+// Minimal shape of the browser Cache Storage, so tests can pass a fake.
+interface CacheLike<R extends { url: string }> {
+  keys(): Promise<readonly R[]>;
+  match(request: R): Promise<{ headers: { get(name: string): string | null }; blob(): Promise<{ size: number }> } | undefined>;
+  delete(request: R): Promise<boolean>;
+}
+export interface CacheStorageLike<R extends { url: string }> {
+  keys(): Promise<string[]>;
+  open(name: string): Promise<CacheLike<R>>;
+}
+
+// Transformers.js keys browser-cache entries by https://huggingface.co/<repo>/resolve/<revision>/<file>.
+function isModelFile(url: string, repo: string, revision: string): boolean {
+  return decodeURIComponent(url).includes(`/${repo}/resolve/${revision}/`);
+}
+
+export async function cachedModelBytes<R extends { url: string }>(storage: CacheStorageLike<R>, repo: string, revision: string): Promise<number> {
+  let total = 0;
+  for (const name of await storage.keys()) {
+    const cache = await storage.open(name);
+    for (const request of await cache.keys()) {
+      if (!isModelFile(request.url, repo, revision)) continue;
+      const response = await cache.match(request);
+      if (!response) continue;
+      const length = Number(response.headers.get("content-length"));
+      total += Number.isFinite(length) && length > 0 ? length : (await response.blob()).size;
+    }
+  }
+  return total;
+}
+
+export async function deleteModelCache<R extends { url: string }>(storage: CacheStorageLike<R>, repo: string, revision: string): Promise<number> {
+  let deleted = 0;
+  for (const name of await storage.keys()) {
+    const cache = await storage.open(name);
+    for (const request of await cache.keys()) {
+      if (isModelFile(request.url, repo, revision) && await cache.delete(request)) deleted += 1;
+    }
+  }
+  return deleted;
+}
