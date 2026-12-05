@@ -12,7 +12,7 @@ assert.deepEqual(body(catalog), { version: "v1", models: [model] }); // invalid 
 assert.equal(catalog.headers["Access-Control-Allow-Origin"], "*");
 assert.equal(catalog.headers["Content-Type"], "application/json");
 
-assert.deepEqual(body(handle("GET", "/health")), { status: "ok", commit: "abc123", catalogVersion: "v1", models: 2, discarded: 1 });
+assert.deepEqual(body(handle("GET", "/health")), { status: "ok", commit: "abc123", catalogVersion: "v1", models: 1, discarded: 1 });
 assert.equal(handle("GET", "/nope").status, 404);
 assert.equal(handle("POST", "/catalog").status, 405);
 assert.throws(() => createHandler([{ ...model, revision: "main" }], "v1", "abc123"), /no valid models/);
