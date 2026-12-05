@@ -5,6 +5,7 @@ import {
   buildTranslateGemmaSubtitlePrompt,
   type SubtitleTranslationContext
 } from "./translation-prompt";
+import { translateWithRetry, type TranslationOutcome } from "./translation-check";
 
 type GeneratorPipeline = {
   (input: unknown, options: Record<string, unknown>): Promise<unknown>;
@@ -40,16 +41,6 @@ function structuredTranslationMessages(
     { role: "assistant", content: previous.translation },
     { role: "user", content: content(text) }
   ];
-}
-
-function looksUntranslated(source: string, output: string, targetLanguage: "ko" | "en"): boolean {
-  const compactSource = source.normalize("NFKC").replace(/\s+/gu, "");
-  const compactOutput = output.normalize("NFKC").replace(/\s+/gu, "");
-  if (compactSource === compactOutput) return true;
-  const japaneseCount = (compactOutput.match(/[\u3040-\u30ff\u3400-\u9fff]/gu) ?? []).length;
-  if (japaneseCount < 2) return false;
-  if (targetLanguage === "ko") return !/[\uac00-\ud7a3]/u.test(compactOutput);
-  return (compactOutput.match(/[A-Za-z]/gu) ?? []).length < 3;
 }
 
 function translatedText(output: unknown): string {
@@ -100,32 +91,23 @@ export class TranslateGemma {
     text: string,
     targetLanguage: "ko" | "en",
     options?: { instructions?: string; previous?: SubtitleTranslationContext }
-  ): Promise<{ text: string; elapsedMs: number; usedStandardFallback: boolean }> {
+  ): Promise<TranslationOutcome & { elapsedMs: number }> {
     const trimmed = text.trim();
-    if (!trimmed) return { text: "", elapsedMs: 0, usedStandardFallback: false };
     const startedAt = performance.now();
-    const input = options?.instructions
-      ? buildTranslateGemmaSubtitlePrompt(options.instructions, trimmed, targetLanguage, options.previous)
-      : structuredTranslationMessages(trimmed, targetLanguage, options?.previous);
-    const output = await this.generator(input, {
-      max_new_tokens: Math.min(256, Math.max(64, [...trimmed].length * 3)),
-      do_sample: false,
-      ...(options?.instructions ? { return_full_text: false } : {})
+    const maxNewTokens = Math.min(256, Math.max(64, [...trimmed].length * 3));
+    const outcome = await translateWithRetry(trimmed, targetLanguage, async (attempt) => {
+      if (attempt === 1 && options?.instructions) {
+        return translatedText(await this.generator(
+          buildTranslateGemmaSubtitlePrompt(options.instructions, trimmed, targetLanguage, options.previous),
+          { max_new_tokens: maxNewTokens, do_sample: false, return_full_text: false }
+        ));
+      }
+      return translatedText(await this.generator(
+        structuredTranslationMessages(trimmed, targetLanguage, options?.previous),
+        { max_new_tokens: maxNewTokens, do_sample: false }
+      ));
     });
-    let textResult = translatedText(output);
-    let usedStandardFallback = false;
-    if (options?.instructions && looksUntranslated(trimmed, textResult, targetLanguage)) {
-      usedStandardFallback = true;
-      const fallbackOutput = await this.generator(
-        structuredTranslationMessages(trimmed, targetLanguage, options.previous),
-        {
-          max_new_tokens: Math.min(256, Math.max(64, [...trimmed].length * 3)),
-          do_sample: false
-        }
-      );
-      textResult = translatedText(fallbackOutput);
-    }
-    return { text: textResult, elapsedMs: performance.now() - startedAt, usedStandardFallback };
+    return { ...outcome, elapsedMs: performance.now() - startedAt };
   }
 
   async dispose(): Promise<void> {

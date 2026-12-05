@@ -8,8 +8,8 @@ Submit this project as HW6 by 2026-12-09 23:59: a local-only Chrome lite extensi
 
 ## HW6 next exact actions
 
-1. Create the first commit and a `main` branch on GitHub; add `.env` to `.gitignore` before any secret exists.
-2. Plan written in `docs/HW6_PLAN.md` (7 rules, LLM fallback table, pipeline). Review it, then start rule 1 test-first.
+1. Done locally: `main` has the baseline and AGENTS.md TDD commits; `.env` and the course PDF are ignored. GitHub: done 2026-12-05. `main` is pushed to https://github.com/yskyh06/Video_translator and tracks `origin/main`; the old "Beta 1" commit is kept as tag `beta-1`. Feature branches are not pushed yet.
+2. Plan is in `docs/HW6_PLAN.md`. Rules 1–3 are GREEN on `feat/translation-check` (rule 3 `feat:` uncommitted). Per-caption failures now show `[원문]` source (see DECISIONS 2026-12-05); needs a manual Chrome check. PR #1 is open; CI test workflow added. Next: confirm the PR check passes, merge PR #1, then stage 2 (catalog server, rules 4–6).
 3. For each rule: commit the failing test (`test:`), then the smallest implementation (`feat:`).
 4. Add the catalog server with an injectable fetch so tests stay offline; add the bundled-catalog fallback in the extension.
 5. Add the workflow: test job first, build/deploy `needs: test`, `/health` commit check with rollback.
@@ -30,7 +30,7 @@ Continue manual verification of the TranslateGemma subtitle prompt, same-frame l
 - YouTube recognition cannot start until both PP-OCRv6 Small and TranslateGemma are explicitly prepared.
 - The live content, service-worker, and offscreen routes always request TranslateGemma. M2M100, Chrome Translation API, and Gemini Nano are not imported or invoked by the live route.
 - TranslateGemma is loaded once per active offscreen session, reused for captions, and disposed after the last run stops. Its downloaded cache remains until explicit deletion.
-- Initialization, empty-output, or per-caption translation failure is reported as an error. There is no silent fallback to a different translator.
+- Initialization failure is reported as an error. Per-caption empty/error/rejected output is retried once, then shown as marked `[원문]` source; there is no silent fallback to a different translator.
 - The neutral technical probe remains separate and may retain comparison experiments; it does not affect the YouTube runtime selection.
 - Frame processing remains serialized per tab with one replaceable latest frame. Seek resets, duplicate suppression, spatial subtitle selection, and two-observation confirmation remain intact.
 - OCR lines containing only two or more digits are discarded before reconstruction and translation. Full-width digits and spaces are normalized first; text such as `2004年`, `5駅`, and `07:47発` remains eligible.

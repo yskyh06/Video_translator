@@ -1,5 +1,16 @@
 # Work log
 
+## 2026-12-04 — HW6 start: baseline commit, TDD rules, rule 1 RED
+
+- First commits on `main`: baseline import, then the TDD order in `AGENTS.md`. Course PDF and `.env` are ignored.
+- Reinstalled `node_modules` from the lockfile (`CI=true corepack pnpm install --frozen-lockfile`) because the folder moved from `Desktop/프로젝트` to `Desktop/Projects` and links pointed to the old path. `pnpm` is not on PATH here; `corepack pnpm` works.
+- Rule 1 (untranslated output is rejected) on `feat/translation-check`: `scripts/check-translation-check.mjs` plus an accept-everything stub `src/translation-check.ts`. `pnpm check` fails only on the new assertion (`ok: true` instead of `untranslated`); typecheck and the existing 16 cases pass.
+- Rule 1 GREEN: `checkTranslation` now holds the untranslated check that was private `looksUntranslated` in `src/translategemma.ts`; the retry path calls it, so live behavior is unchanged. `pnpm check` (23 cases) and `pnpm build` with the 13-file CSP scan pass. Locally `pnpm test` must be run as `corepack pnpm check` then `corepack pnpm build`, because the script calls `pnpm` by name and it is not on PATH.
+- GitHub remote `origin` = `yskyh06/Video_translator`; `main` is pushed.
+- Rule 2 (`missing_number`): cases A–I agreed with the user (leading zeros and thousands commas pass; kanji numerals and model-added numbers are out of scope). RED: the changed year `2004`→`2014` was accepted. GREEN: `checkTranslation` compares Arabic numbers after NFKC; `pnpm check` (32 cases) and build with CSP scan pass. Live effect: a missing number now also triggers the existing one-time official-format retry; showing the source after a failed retry is rule 3.
+- Rule 3 (retry once, then `[원문]` source): cases A–K agreed with the user. RED: an empty first reply was accepted without retry. GREEN: `translateWithRetry` takes the model call as a parameter; `TranslateGemma.translate`, offscreen, and the settings verification use its outcome. `pnpm check` (41 cases) and build with CSP scan pass. Not yet verified in Chrome.
+- PR #1 (rules 1–3) opened by the user. Added `.github/workflows/ci.yml`: one `test` job (pnpm from `packageManager`, Node 24, `pnpm install --frozen-lockfile`, `pnpm test`) on pushes to `main` and on pull requests. No secrets. Lockfile already includes Linux binaries for TypeScript 7 and rolldown.
+
 ## 2026-07-23
 
 - Strengthened the packaged TranslateGemma prompt against proper-noun hallucination after correct OCR text `東京～品川` was translated with the absent station name `신주쿠`. The rules now prohibit plausible-name substitution, prohibit carrying names from previous context unless repeated in the current source, and require a silent entity correspondence check. The essential constraints also live in the code-owned output contract so saved custom prompts receive them immediately.

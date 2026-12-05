@@ -2,6 +2,15 @@
 
 This file records durable decisions, not a chat transcript.
 
+## 2026-12-05 — Show a marked source caption after one failed retry
+
+- Decision: each caption gets at most two model calls (editable prompt, then official format). Empty output, a thrown error, or a `checkTranslation` rejection (`untranslated`, `missing_number`) triggers the retry. If the second attempt also fails, the caption is shown as `[원문] <Japanese>` with the last reason traced (`SOURCE_FALLBACK`).
+- A fallback caption is never stored as previous-caption context.
+- Scope: per caption only. Model load/initialization failure still stops recognition with an error, as before.
+- Replaces: the 2026-07-22 "no fallback, report the error" behavior for per-caption failures. The fallback is visible (marked), not a silent engine switch, so failures stay diagnosable. Error counts will be shown in the popup (HW6 stage 3).
+- Risk: a persistent GPU fault now shows marked source captions instead of stopping; the visible error count is the mitigation.
+- Alternatives rejected: unmarked source text (hides failures); stopping on every caption error (HW6 requires the product to keep working when the LLM fails).
+
 ## 2026-12-04 — HW6: local-only extension plus a Docker model-catalog server
 
 - Decision: submit this project as HW6 (Product-Level Development with TDD, due 2026-12-09). The product stays a Chrome-only lite extension; OCR and translation run 100% in the user's browser on WebGPU.

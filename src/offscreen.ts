@@ -291,16 +291,13 @@ async function processFrame(message: {
           previous: translationContext
         });
         korean = translation.text;
-        if (translation.usedStandardFallback) {
-          void trace("PROMPT_TRANSLATION_FALLBACK", { reason: "untranslated-or-source-copy" });
+        if (translation.fallback) {
+          // A marked source caption is shown, but never reused as the next caption's context.
+          void trace("SOURCE_FALLBACK", { reason: translation.reason });
+        } else {
+          if (translation.calls === 2) void trace("PROMPT_TRANSLATION_FALLBACK", { reason: "retried" });
+          previousTranslationContext = { sourceUrl: message.sourceUrl, ...translation.context, lastSeenAt: now };
         }
-        if (!korean.trim()) throw new Error("TranslateGemma 번역 결과가 비어 있습니다.");
-        previousTranslationContext = {
-          sourceUrl: message.sourceUrl,
-          source: japanese,
-          translation: korean,
-          lastSeenAt: now
-        };
       } catch (error) {
         const pendingGemma = translateGemmaPromise;
         translateGemmaPromise = null;

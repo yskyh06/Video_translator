@@ -170,7 +170,7 @@ prepareGemma.addEventListener("click", async () => {
       gemmaStatus.textContent = `다운로드 및 초기화 ${percent.toFixed(1)}%`;
     });
     const verification = await instance.translate("この列車には乗車券の他に特急券が必要です", "ko");
-    if (!verification.text) throw new Error("TranslateGemma 검증 번역 결과가 비어 있습니다.");
+    if (verification.fallback) throw new Error(`TranslateGemma 검증 번역에 실패했습니다 (${verification.reason}).`);
     gemmaStatus.textContent = "TranslateGemma 준비 완료";
     message.textContent = "TranslateGemma 4B 준비와 검증 번역이 완료되었습니다.";
     await chrome.storage.local.set({
