@@ -9,7 +9,7 @@ Submit this project as HW6 by 2026-12-09 23:59: a local-only Chrome lite extensi
 ## HW6 next exact actions
 
 1. Done locally: `main` has the baseline and AGENTS.md TDD commits; `.env` and the course PDF are ignored. GitHub: done 2026-12-05. `main` is pushed to https://github.com/yskyh06/Video_translator and tracks `origin/main`; the old "Beta 1" commit is kept as tag `beta-1`. Feature branches are not pushed yet.
-2. Plan is in `docs/HW6_PLAN.md`. Rule 1 is GREEN on `feat/translation-check` (uncommitted); next: person commits `feat:`, then rule 2 (missing number) test-first.
+2. Plan is in `docs/HW6_PLAN.md`. Rules 1–2 are GREEN on `feat/translation-check` (rule 2 `feat:` uncommitted); next: propose rule 3 cases (empty/exception → one retry → show source) and wait for the user's OK.
 3. For each rule: commit the failing test (`test:`), then the smallest implementation (`feat:`).
 4. Add the catalog server with an injectable fetch so tests stay offline; add the bundled-catalog fallback in the extension.
 5. Add the workflow: test job first, build/deploy `needs: test`, `/health` commit check with rollback.

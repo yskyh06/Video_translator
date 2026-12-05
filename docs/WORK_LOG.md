@@ -7,6 +7,7 @@
 - Rule 1 (untranslated output is rejected) on `feat/translation-check`: `scripts/check-translation-check.mjs` plus an accept-everything stub `src/translation-check.ts`. `pnpm check` fails only on the new assertion (`ok: true` instead of `untranslated`); typecheck and the existing 16 cases pass.
 - Rule 1 GREEN: `checkTranslation` now holds the untranslated check that was private `looksUntranslated` in `src/translategemma.ts`; the retry path calls it, so live behavior is unchanged. `pnpm check` (23 cases) and `pnpm build` with the 13-file CSP scan pass. Locally `pnpm test` must be run as `corepack pnpm check` then `corepack pnpm build`, because the script calls `pnpm` by name and it is not on PATH.
 - GitHub remote `origin` = `yskyh06/Video_translator`; `main` is pushed.
+- Rule 2 (`missing_number`): cases A–I agreed with the user (leading zeros and thousands commas pass; kanji numerals and model-added numbers are out of scope). RED: the changed year `2004`→`2014` was accepted. GREEN: `checkTranslation` compares Arabic numbers after NFKC; `pnpm check` (32 cases) and build with CSP scan pass. Live effect: a missing number now also triggers the existing one-time official-format retry; showing the source after a failed retry is rule 3.
 
 ## 2026-07-23
 
