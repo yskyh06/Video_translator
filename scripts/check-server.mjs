@@ -17,4 +17,10 @@ assert.equal(handle("GET", "/nope").status, 404);
 assert.equal(handle("POST", "/catalog").status, 405);
 assert.throws(() => createHandler([{ ...model, revision: "main" }], "v1", "abc123"), /no valid models/);
 
-console.log("server checks passed (8 assertions)");
+// Rule 7 (review finding A): the handler takes the raw request URL; an unparsable one is a 400, never a crash.
+const bad = handle("GET", "//");
+assert.equal(bad.status, 400);
+assert.deepEqual(body(bad), { error: "bad_request" });
+assert.equal(handle("GET", "/health?probe=1").status, 200); // query is ignored, as before
+
+console.log("server checks passed (11 assertions)");
