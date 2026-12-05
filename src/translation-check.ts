@@ -2,6 +2,24 @@ export type TranslationRejectReason = "untranslated" | "missing_number";
 
 export type TranslationCheck = { ok: true } | { ok: false; reason: TranslationRejectReason };
 
+export type TranslationFallbackReason = "empty" | "error" | TranslationRejectReason;
+
+export type TranslationOutcome =
+  | { text: string; fallback: false; calls: number; context: { source: string; translation: string } }
+  | { text: string; fallback: true; reason: TranslationFallbackReason; calls: number; context: undefined };
+
+// Attempt 1 uses the editable prompt, attempt 2 the model's official format.
+export type TranslationAttempt = (attempt: 1 | 2) => Promise<string>;
+
+export async function translateWithRetry(
+  source: string,
+  _targetLanguage: "ko" | "en",
+  generate: TranslationAttempt
+): Promise<TranslationOutcome> {
+  const text = await generate(1);
+  return { text, fallback: false, calls: 1, context: { source, translation: text } };
+}
+
 // Leading zeros and thousands separators do not change the value a viewer reads.
 function arabicNumbers(text: string): string[] {
   return (text.replace(/(?<=\d),(?=\d{3})/gu, "").match(/\d+/gu) ?? []).map((n) => n.replace(/^0+(?=\d)/u, ""));
