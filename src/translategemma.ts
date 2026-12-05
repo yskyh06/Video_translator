@@ -5,7 +5,7 @@ import {
   buildTranslateGemmaSubtitlePrompt,
   type SubtitleTranslationContext
 } from "./translation-prompt";
-import { checkTranslation } from "./translation-check";
+import { translateWithRetry, type TranslationOutcome } from "./translation-check";
 
 type GeneratorPipeline = {
   (input: unknown, options: Record<string, unknown>): Promise<unknown>;
@@ -91,32 +91,23 @@ export class TranslateGemma {
     text: string,
     targetLanguage: "ko" | "en",
     options?: { instructions?: string; previous?: SubtitleTranslationContext }
-  ): Promise<{ text: string; elapsedMs: number; usedStandardFallback: boolean }> {
+  ): Promise<TranslationOutcome & { elapsedMs: number }> {
     const trimmed = text.trim();
-    if (!trimmed) return { text: "", elapsedMs: 0, usedStandardFallback: false };
     const startedAt = performance.now();
-    const input = options?.instructions
-      ? buildTranslateGemmaSubtitlePrompt(options.instructions, trimmed, targetLanguage, options.previous)
-      : structuredTranslationMessages(trimmed, targetLanguage, options?.previous);
-    const output = await this.generator(input, {
-      max_new_tokens: Math.min(256, Math.max(64, [...trimmed].length * 3)),
-      do_sample: false,
-      ...(options?.instructions ? { return_full_text: false } : {})
+    const maxNewTokens = Math.min(256, Math.max(64, [...trimmed].length * 3));
+    const outcome = await translateWithRetry(trimmed, targetLanguage, async (attempt) => {
+      if (attempt === 1 && options?.instructions) {
+        return translatedText(await this.generator(
+          buildTranslateGemmaSubtitlePrompt(options.instructions, trimmed, targetLanguage, options.previous),
+          { max_new_tokens: maxNewTokens, do_sample: false, return_full_text: false }
+        ));
+      }
+      return translatedText(await this.generator(
+        structuredTranslationMessages(trimmed, targetLanguage, options?.previous),
+        { max_new_tokens: maxNewTokens, do_sample: false }
+      ));
     });
-    let textResult = translatedText(output);
-    let usedStandardFallback = false;
-    if (options?.instructions && !checkTranslation(trimmed, textResult, targetLanguage).ok) {
-      usedStandardFallback = true;
-      const fallbackOutput = await this.generator(
-        structuredTranslationMessages(trimmed, targetLanguage, options.previous),
-        {
-          max_new_tokens: Math.min(256, Math.max(64, [...trimmed].length * 3)),
-          do_sample: false
-        }
-      );
-      textResult = translatedText(fallbackOutput);
-    }
-    return { text: textResult, elapsedMs: performance.now() - startedAt, usedStandardFallback };
+    return { ...outcome, elapsedMs: performance.now() - startedAt };
   }
 
   async dispose(): Promise<void> {

@@ -13,11 +13,23 @@ export type TranslationAttempt = (attempt: 1 | 2) => Promise<string>;
 
 export async function translateWithRetry(
   source: string,
-  _targetLanguage: "ko" | "en",
+  targetLanguage: "ko" | "en",
   generate: TranslationAttempt
 ): Promise<TranslationOutcome> {
-  const text = await generate(1);
-  return { text, fallback: false, calls: 1, context: { source, translation: text } };
+  let reason: TranslationFallbackReason = "empty";
+  for (const attempt of [1, 2] as const) {
+    let text: string;
+    try {
+      text = (await generate(attempt)).trim();
+    } catch {
+      reason = "error";
+      continue;
+    }
+    const check = text ? checkTranslation(source, text, targetLanguage) : { ok: false as const, reason: "empty" as const };
+    if (check.ok) return { text, fallback: false, calls: attempt, context: { source, translation: text } };
+    reason = check.reason;
+  }
+  return { text: `[원문] ${source}`, fallback: true, reason, calls: 2, context: undefined };
 }
 
 // Leading zeros and thousands separators do not change the value a viewer reads.
