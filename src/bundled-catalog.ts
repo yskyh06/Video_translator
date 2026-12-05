@@ -1,6 +1,9 @@
 import type { CatalogModel } from "./catalog";
 
-// Used when the catalog server is unreachable or returns nothing usable.
+// The catalog server serves this list; the extension bundles it as the fallback when the server is unusable.
+// To update the catalog, edit this file and merge a PR: CI redeploys the server.
+export const CATALOG_VERSION = "2026-12-05";
+
 export const BUNDLED_CATALOG: readonly CatalogModel[] = [
   {
     id: "translategemma-4b-q4",
