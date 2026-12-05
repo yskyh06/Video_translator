@@ -2,6 +2,13 @@
 
 This file records durable decisions, not a chat transcript.
 
+## 2026-12-05 — Deploy on a self-hosted runner with a health-checked swap
+
+- Decision: the `deploy` job runs on a GitHub Actions self-hosted runner on the developer PC (Docker Desktop), matching the HW6 tutorial, whose secrets are only Docker Hub credentials. `scripts/deploy.sh` swaps one container (`vt-catalog`, host port 80), requires `/health` to report the new commit within 60 s, and otherwise restarts the previous image and fails the job.
+- Images are tagged with the commit SHA and `latest`; rollback uses the previous container's exact image reference.
+- Build and deploy run only on pushes to `main` after `test` passes; `test` and `build` use GitHub-hosted runners.
+- Risk: in a public repository, a pull request can edit the workflow to target the self-hosted runner. Keep GitHub's approval requirement for outside contributors and remove the runner after the course.
+- Alternatives rejected: an SSH-reached VM (no VM in the course setup; needs three more secrets); a hosted PaaS (new account and service-specific config).
 ## 2026-12-05 — Dependency-free catalog server; catalog updates ship by PR
 
 - Decision: the server is `node:http` plus Node 24 type stripping, with no npm dependencies or `@types/node`; `server/` is not typechecked by `tsc` and is covered by `scripts/check-server.mjs`.
