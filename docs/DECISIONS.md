@@ -2,6 +2,21 @@
 
 This file records durable decisions, not a chat transcript.
 
+## 2026-12-05 — Dependency-free catalog server; catalog updates ship by PR
+
+- Decision: the server is `node:http` plus Node 24 type stripping, with no npm dependencies or `@types/node`; `server/` is not typechecked by `tsc` and is covered by `scripts/check-server.mjs`.
+- The catalog lives in `src/bundled-catalog.ts`; the server serves it and the extension bundles it as the fallback. Updating the catalog = edit, PR, CI, redeploy.
+- The server refuses to start when no entry is valid, so a broken catalog fails the post-deploy `/health` check and triggers rollback.
+- Alternatives rejected: a separate `catalog.json` shared by both (extra refactor for no current benefit); a volume-mounted, hand-edited catalog (bypasses tests and review).
+
+## 2026-12-05 — Pin catalog models by repo and revision, with a fixed download host
+
+- Decision: a catalog entry is `{ id, label, repo, revision, dtype, sizeBytes }`. `repo` must be a Hugging Face `owner/name`; `revision` must be a 40-hex commit; `dtype` is one of `q4`, `q4f16`, `fp16`; `sizeBytes` is a positive number. Invalid entries are discarded individually with their index and reason; a repeated `id` keeps the first.
+- The download host (`huggingface.co`) is fixed in extension code. The catalog never carries URLs, so a changed or compromised catalog cannot redirect downloads to another host.
+- Validation lives in `src/catalog.ts`, shared by the extension and the server.
+- Replaces the HW6 plan's per-file SHA-256 and domain allowlist: transformers.js downloads several files per model repo, so one file hash cannot verify a model. A pinned commit gives the same "files cannot change" guarantee.
+- Alternatives rejected: per-file hash lists (large, fragile on model updates); URLs with a domain allowlist (more parsing surface than an `owner/name` pattern).
+
 ## 2026-12-05 — Show a marked source caption after one failed retry
 
 - Decision: each caption gets at most two model calls (editable prompt, then official format). Empty output, a thrown error, or a `checkTranslation` rejection (`untranslated`, `missing_number`) triggers the retry. If the second attempt also fails, the caption is shown as `[원문] <Japanese>` with the last reason traced (`SOURCE_FALLBACK`).
