@@ -1,4 +1,4 @@
-FROM node:24-slim
+FROM node:24-alpine
 WORKDIR /app
 # No dependencies: Node 24 runs the TypeScript sources directly. package.json sets "type": "module".
 COPY package.json ./
