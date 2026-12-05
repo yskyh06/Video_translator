@@ -8,7 +8,17 @@ export type DownloadCheck =
 export async function verifyDownload(
   expectedBytes: number,
   measureCachedBytes: () => Promise<number>,
-  _deleteCache: () => Promise<unknown>
+  deleteCache: () => Promise<unknown>
 ): Promise<DownloadCheck> {
-  return { ok: true, expectedBytes, actualBytes: await measureCachedBytes() };
+  let actualBytes: number;
+  try {
+    actualBytes = await measureCachedBytes();
+  } catch {
+    // Never delete what could not be measured.
+    return { ok: false, reason: "size_unknown", expectedBytes };
+  }
+  if (actualBytes === expectedBytes) return { ok: true, expectedBytes, actualBytes };
+  if (actualBytes === 0) return { ok: false, reason: "not_downloaded", expectedBytes, actualBytes: 0 };
+  const cacheDeleted = await deleteCache().then(() => true, () => false);
+  return { ok: false, reason: "size_mismatch", expectedBytes, actualBytes, cacheDeleted };
 }

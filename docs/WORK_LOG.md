@@ -13,6 +13,7 @@
 - PR #1 merged into `main` (`ae9f4fd`); CI test job passed on the PR.
 - Rule 4 on `feat/catalog-server` (catalog entry validation, shared `src/catalog.ts`): cases A–G agreed with the user, with revision pinning and a code-fixed download host replacing the planned SHA-256/domain check. RED: an entry with `repo: "https://evil.com/x"` was kept. GREEN: `validateCatalog` checks repo pattern, 40-hex revision, positive size, dtype list, and duplicate ids; `pnpm check` (57 cases) and build with CSP scan pass. `id` and `label` are not validated yet.
 - Rule 5 (bundled catalog fallback): cases A–G agreed (3 s timeout; a usable server catalog replaces the bundled one, no merge). Added `src/bundled-catalog.ts` with TranslateGemma pinned to revision `f7874a1…` (looked up on Hugging Face). RED: an invalid server entry was used unvalidated. GREEN: `loadCatalog` falls back with `unreachable`, `timeout`, `invalid`, or `empty`; `pnpm check` (68 cases) and build with CSP scan pass.
+- Rule 6 (cached size check, `src/download-check.ts`): cases A–F agreed (exact match, delete only this model's cache, 0 bytes = `not_downloaded`, unmeasurable = `size_unknown` and no deletion). RED: a 2.4 GB partial cache was accepted. GREEN: `verifyDownload` deletes on mismatch and reports whether deletion succeeded; `pnpm check` (74 cases) and build with CSP scan pass. Not yet wired into the extension, and the real cached byte total has not been measured in Chrome.
 
 ## 2026-07-23
 
