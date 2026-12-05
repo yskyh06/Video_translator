@@ -2,6 +2,14 @@
 
 This file records durable decisions, not a chat transcript.
 
+## 2026-12-05 — Pin catalog models by repo and revision, with a fixed download host
+
+- Decision: a catalog entry is `{ id, label, repo, revision, dtype, sizeBytes }`. `repo` must be a Hugging Face `owner/name`; `revision` must be a 40-hex commit; `dtype` is one of `q4`, `q4f16`, `fp16`; `sizeBytes` is a positive number. Invalid entries are discarded individually with their index and reason; a repeated `id` keeps the first.
+- The download host (`huggingface.co`) is fixed in extension code. The catalog never carries URLs, so a changed or compromised catalog cannot redirect downloads to another host.
+- Validation lives in `src/catalog.ts`, shared by the extension and the server.
+- Replaces the HW6 plan's per-file SHA-256 and domain allowlist: transformers.js downloads several files per model repo, so one file hash cannot verify a model. A pinned commit gives the same "files cannot change" guarantee.
+- Alternatives rejected: per-file hash lists (large, fragile on model updates); URLs with a domain allowlist (more parsing surface than an `owner/name` pattern).
+
 ## 2026-12-05 — Show a marked source caption after one failed retry
 
 - Decision: each caption gets at most two model calls (editable prompt, then official format). Empty output, a thrown error, or a `checkTranslation` rejection (`untranslated`, `missing_number`) triggers the retry. If the second attempt also fails, the caption is shown as `[원문] <Japanese>` with the last reason traced (`SOURCE_FALLBACK`).

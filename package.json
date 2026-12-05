@@ -7,7 +7,7 @@
   "scripts": {
     "build": "vite build && node scripts/check-extension-csp.mjs",
     "check:csp": "node scripts/check-extension-csp.mjs",
-    "check": "tsc --noEmit && node scripts/check-subtitle-reconstruction.mjs && node scripts/check-translation-routing.mjs && node scripts/check-proper-noun-protection.mjs && node scripts/check-translation-check.mjs",
+    "check": "tsc --noEmit && node scripts/check-subtitle-reconstruction.mjs && node scripts/check-translation-routing.mjs && node scripts/check-proper-noun-protection.mjs && node scripts/check-translation-check.mjs && node scripts/check-catalog.mjs",
     "dev": "vite",
     "test": "pnpm check && pnpm build"
   },
