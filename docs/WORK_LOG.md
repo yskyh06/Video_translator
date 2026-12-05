@@ -10,6 +10,8 @@
 - Rule 2 (`missing_number`): cases A–I agreed with the user (leading zeros and thousands commas pass; kanji numerals and model-added numbers are out of scope). RED: the changed year `2004`→`2014` was accepted. GREEN: `checkTranslation` compares Arabic numbers after NFKC; `pnpm check` (32 cases) and build with CSP scan pass. Live effect: a missing number now also triggers the existing one-time official-format retry; showing the source after a failed retry is rule 3.
 - Rule 3 (retry once, then `[원문]` source): cases A–K agreed with the user. RED: an empty first reply was accepted without retry. GREEN: `translateWithRetry` takes the model call as a parameter; `TranslateGemma.translate`, offscreen, and the settings verification use its outcome. `pnpm check` (41 cases) and build with CSP scan pass. Not yet verified in Chrome.
 - PR #1 (rules 1–3) opened by the user. Added `.github/workflows/ci.yml`: one `test` job (pnpm from `packageManager`, Node 24, `pnpm install --frozen-lockfile`, `pnpm test`) on pushes to `main` and on pull requests. No secrets. Lockfile already includes Linux binaries for TypeScript 7 and rolldown.
+- PR #1 merged into `main` (`ae9f4fd`); CI test job passed on the PR.
+- Rule 4 on `feat/catalog-server` (catalog entry validation, shared `src/catalog.ts`): cases A–G agreed with the user, with revision pinning and a code-fixed download host replacing the planned SHA-256/domain check. RED: an entry with `repo: "https://evil.com/x"` was kept. GREEN: `validateCatalog` checks repo pattern, 40-hex revision, positive size, dtype list, and duplicate ids; `pnpm check` (57 cases) and build with CSP scan pass. `id` and `label` are not validated yet.
 
 ## 2026-07-23
 

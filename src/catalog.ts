@@ -18,6 +18,28 @@ export interface CatalogValidation {
   discarded: { index: number; reason: CatalogDiscardReason }[];
 }
 
+const DTYPES: readonly string[] = ["q4", "q4f16", "fp16"];
+// Each segment must start with a letter or digit, so "..", "." and URL schemes cannot pass.
+const REPO_PATTERN = /^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/u;
+const REVISION_PATTERN = /^[0-9a-f]{40}$/u;
+
+function discardReason(entry: Partial<CatalogModel>): CatalogDiscardReason | undefined {
+  if (typeof entry.repo !== "string" || !REPO_PATTERN.test(entry.repo)) return "bad_repo";
+  if (typeof entry.revision !== "string" || !REVISION_PATTERN.test(entry.revision)) return "unpinned";
+  if (typeof entry.sizeBytes !== "number" || !Number.isFinite(entry.sizeBytes) || entry.sizeBytes <= 0) return "bad_size";
+  if (typeof entry.dtype !== "string" || !DTYPES.includes(entry.dtype)) return "bad_dtype";
+  return undefined;
+}
+
 export function validateCatalog(entries: readonly unknown[]): CatalogValidation {
-  return { models: entries as CatalogModel[], discarded: [] };
+  const result: CatalogValidation = { models: [], discarded: [] };
+  const seen = new Set<string>();
+  entries.forEach((raw, index) => {
+    const entry = (raw ?? {}) as Partial<CatalogModel>;
+    const reason = discardReason(entry) ?? (seen.has(String(entry.id)) ? "duplicate" : undefined);
+    if (reason) return void result.discarded.push({ index, reason });
+    seen.add(String(entry.id));
+    result.models.push(entry as CatalogModel);
+  });
+  return result;
 }
